@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>식품 구성 자전거 · 영양소 퀴즈</title>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      background: linear-gradient(180deg, #fdf6e3, #f0f6ff);
+    }
+    .app {
+      max-width: 900px;
+      width: 100%;
+      margin: 24px;
+      padding: 22px 20px 26px;
+      background: #ffffffcc;
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.06);
+    }
+    h1 {
+      text-align: center;
+      margin: 0 0 10px;
+      font-size: 24px;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 20px;
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .section-title {
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 12px 12px 14px;
+      border: 1px solid #e3e3e3;
+      margin-bottom: 12px;
+    }
+    .btn-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    button {
+      border-radius: 999px;
+      padding: 8px 16px;
+      border: none;
+      font-size: 14px;
+      cursor: pointer;
+      background: #4b8cf5;
+      color: white;
+      box-shadow: 0 4px 10px rgba(75,140,245,0.35);
+      transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    button:hover {
+      background: #3a78dd;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(75,140,245,0.4);
+    }
+    button.secondary {
+      background: #e5ebf5;
+      color: #333;
+      box-shadow: none;
+    }
+    button.secondary:hover {
+      background: #d4deee;
+      box-shadow: none;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .option-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .pill-option {
+      background: #f5f6fb;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 13px;
+      border: 1px solid #d7ddf0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      justify-content: center;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .pill-option.selected {
+      background: #4b8cf5;
+      border-color: #4b8cf5;
+      color: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(75,140,245,0.4);
+    }
+
+    .food-display {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      padding: 10px 10px 12px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #fffaf0, #fff);
+      border: 1px solid #f0e0b8;
+      margin-bottom: 10px;
+    }
+    .food-emoji {
+      font-size: 32px;
+    }
+    .food-name {
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .food-sub {
+      font-size: 11px;
+      color: #777;
+    }
+
+    .label-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f0f4ff;
+      font-size: 11px;
+      color: #3b5a9b;
+      margin-right: 4px;
+    }
+
+    .feedback-box {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.6;
+      padding: 10px 10px 12px;
+      border-radius: 12px;
+      background: #f9fbff;
+      border-left: 4px solid #4b8cf5;
+      white-space: pre-line;
+    }
+    .feedback-box.correct {
+      border-left-color: #4caf50;
+      background: #f5fff6;
+    }
+    .feedback-box.wrong {
+      border-left-color: #f44336;
+      background: #fff6f5;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #555;
+      margin-bottom: 6px;
+    }
+
+    .result-main-score {
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .result-sub {
+      text-align: center;
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 12px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+    th, td {
+      border: 1px solid #e3e3e3;
+      padding: 4px 6px;
+      text-align: left;
+    }
+    th {
+      background: #f3f6ff;
+    }
+
+    @media (max-width: 600px) {
+      .app {
+        margin: 12px;
+        padding: 18px 14px 20px;
+      }
+      h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>식품 구성 자전거 · 영양소 퀴즈</h1>
+  <div class="subtitle">
+    “이 음식은 어디에 들어갈까요?” 식품군과 영양소를 맞춰보는 5학년 실과 퀴즈
+  </div>
+
+  <!-- 시작 화면 -->
+  <div id="screen-start" class="screen active">
+    <div class="card">
+      <div class="section-title">1. 퀴즈 모드 선택</div>
+      <label style="font-size:13px;display:block;margin-bottom:4px;">
+        <input type="radio" name="mode" value="group" checked />
+        식품 구성 자전거 <b>식품군만</b> 맞히기 (기본)
+      </label>
+      <label style="font-size:13px;display:block;margin-bottom:4px;">
+        <input type="radio" name="mode" value="both" />
+        식품군 + <b>주 영양소</b> 둘 다 맞히기 (심화)
+      </label>
+    </div>
+
+    <div class="card">
+      <div class="section-title">2. 문제 개수 선택</div>
+      <label style="font-size:13px;margin-right:10px;">
+        <input type="radio" name="count" value="5" checked /> 5문제
+      </label>
+      <label style="font-size:13px;margin-right:10px;">
+        <input type="radio" name="count" value="10" /> 10문제
+      </label>
+      <label style="font-size:13px;">
+        <input type="radio" name="count" value="15" /> 15문제
+      </label>
+      <div style="font-size:11px;color:#777;margin-top:6px;">
+        (문제는 매번 섞어서 랜덤으로 출제됩니다.)
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button id="btnStartQuiz">퀴즈 시작하기 ▶</button>
+    </div>
+  </div>
+
+  <!-- 퀴즈 화면 -->
+  <div id="screen-quiz" class="screen">
+    <div class="status-row">
+      <div id="statusQuestion"></div>
+      <div id="statusScore"></div>
+    </div>
+
+    <div class="food-display">
+      <div class="food-emoji" id="foodEmoji">🍎</div>
+      <div>
+        <div class="food-name" id="foodName">사과</div>
+        <div class="food-sub" id="foodSub">어떤 식품군일까요?</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        1) 식품 구성 자전거에서 이 음식은 어디에 들어갈까요?
+      </div>
+      <div style="font-size:11px;color:#777;margin-bottom:4px;">
+        (가장 알맞은 식품군 하나를 고르세요.)
+      </div>
+      <div id="groupOptions" class="option-list"></div>
+    </div>
+
+    <div id="nutrientCard" class="card" style="display:none;">
+      <div class="section-title">
+        2) 이 음식의 <b>대표 영양소</b>는 무엇일까요?
+      </div>
+      <div style="font-size:11px;color:#777;margin-bottom:4px;">
+        (가장 많이 들어 있는 영양소를 고르세요.)
+      </div>
+      <div id="nutrientOptions" class="option-list"></div>
+    </div>
+
+    <div id="feedbackBox" class="feedback-box" style="display:none;"></div>
+
+    <div class="btn-row">
+      <button class="secondary" id="btnBackToStart">◀ 처음으로</button>
+      <button id="btnNextQuestion" disabled>다음 문제 ▶</button>
+    </div>
+  </div>
+
+  <!-- 결과 화면 -->
+  <div id="screen-result" class="screen">
+    <div class="result-main-score">
+      총점 <span id="resultScore">0</span>점 / 100점
+    </div>
+    <div class="result-sub" id="resultSub"></div>
+
+    <div class="card">
+      <div class="section-title">문제별 정답 확인</div>
+      <table>
+        <thead>
+          <tr>
+            <th>번호</th>
+            <th>음식</th>
+            <th>식품군 정답/응답</th>
+            <th>영양소 정답/응답</th>
+          </tr>
+        </thead>
+        <tbody id="resultTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="btn-row">
+      <button class="secondary" id="btnResultBack">◀ 다시 풀어보기</button>
+      <button id="btnResultRestart">처음 화면으로 🔁</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 식품군과 영양소 보기
+  const FOOD_GROUPS = [
+    "곡류·전분",
+    "고기·생선·달걀·콩류",
+    "채소류",
+    "과일류",
+    "우유·유제품류",
+    "지방·당류"
+  ];
+
+  const NUTRIENTS = [
+    "탄수화물",
+    "단백질",
+    "지방",
+    "무기질·비타민"
+  ];
+
+  // 음식 데이터: 이름, 이모지, 식품군, 대표 영양소, 설명
+  const FOOD_ITEMS = [
+    {
+      id: "rice",
+      name: "밥(흰쌀밥)",
+      emoji: "🍚",
+      group: "곡류·전분",
+      nutrient: "탄수화물",
+      desc: "쌀로 만든 밥으로, 에너지를 내는 탄수화물이 많아요."
+    },
+    {
+      id: "bread",
+      name: "식빵",
+      emoji: "🍞",
+      group: "곡류·전분",
+      nutrient: "탄수화물",
+      desc: "밀가루로 만든 빵으로 주로 탄수화물을 제공해요."
+    },
+    {
+      id: "ramen",
+      name: "라면",
+      emoji: "🍜",
+      group: "곡류·전분",
+      nutrient: "탄수화물",
+      desc: "면이 곡류에 속하고, 나트륨과 지방도 비교적 많은 편이에요."
+    },
+    {
+      id: "sweet_potato",
+      name: "고구마",
+      emoji: "🍠",
+      group: "곡류·전분",
+      nutrient: "탄수화물",
+      desc: "달콤한 뿌리채소지만 식품구성자전거에서는 곡류·전분 칸에 들어가는 경우가 많아요."
+    },
+    {
+      id: "chicken",
+      name: "닭고기 구이",
+      emoji: "🍗",
+      group: "고기·생선·달걀·콩류",
+      nutrient: "단백질",
+      desc: "근육을 만드는 단백질이 풍부해요."
+    },
+    {
+      id: "egg",
+      name: "달걀",
+      emoji: "🥚",
+      group: "고기·생선·달걀·콩류",
+      nutrient: "단백질",
+      desc: "단백질과 지방이 들어 있지만, 대표 영양소는 단백질로 봐요."
+    },
+    {
+      id: "fish",
+      name: "생선구이",
+      emoji: "🐟",
+      group: "고기·생선·달걀·콩류",
+      nutrient: "단백질",
+      desc: "단백질이 많고, 좋은 지방도 조금 들어 있어요."
+    },
+    {
+      id: "tofu",
+      name: "두부",
+      emoji: "🧈",
+      group: "고기·생선·달걀·콩류",
+      nutrient: "단백질",
+      desc: "콩으로 만들어 단백질이 풍부한 식물성 단백질 식품이에요."
+    },
+    {
+      id: "beans",
+      name: "콩조림",
+      emoji: "🫘",
+      group: "고기·생선·달걀·콩류",
+      nutrient: "단백질",
+      desc: "단백질과 식이섬유가 함께 들어 있어요."
+    },
+    {
+      id: "spinach",
+      name: "시금치나물",
+      emoji: "🥬",
+      group: "채소류",
+      nutrient: "무기질·비타민",
+      desc: "철분과 비타민이 풍부한 채소예요."
+    },
+    {
+      id: "broccoli",
+      name: "브로콜리",
+      emoji: "🥦",
+      group: "채소류",
+      nutrient: "무기질·비타민",
+      desc: "비타민 C와 식이섬유가 많은 녹색 채소예요."
+    },
+    {
+      id: "kimchi",
+      name: "배추김치",
+      emoji: "🥬",
+      group: "채소류",
+      nutrient: "무기질·비타민",
+      desc: "채소류로 분류되며, 발효식품이라 장 건강에도 도움이 돼요."
+    },
+    {
+      id: "carrot",
+      name: "당근",
+      emoji: "🥕",
+      group: "채소류",
+      nutrient: "무기질·비타민",
+      desc: "비타민 A로 바뀌는 베타카로틴이 많아요."
+    },
+    {
+      id: "apple",
+      name: "사과",
+      emoji: "🍎",
+      group: "과일류",
+      nutrient: "무기질·비타민",
+      desc: "과일류는 비타민과 식이섬유를 제공해요."
+    },
+    {
+      id: "banana",
+      name: "바나나",
+      emoji: "🍌",
+      group: "과일류",
+      nutrient: "탄수화물",
+      desc: "과일이지만, 달콤한 맛 때문에 탄수화물 비율이 높은 편이에요."
+    },
+    {
+      id: "orange",
+      name: "오렌지",
+      emoji: "🍊",
+      group: "과일류",
+      nutrient: "무기질·비타민",
+      desc: "비타민 C가 풍부한 대표적인 과일이에요."
+    },
+    {
+      id: "milk",
+      name: "우유",
+      emoji: "🥛",
+      group: "우유·유제품류",
+      nutrient: "단백질",
+      desc: "단백질과 칼슘이 모두 들어 있지만 대표 영양소는 단백질로 봐요."
+    },
+    {
+      id: "yogurt",
+      name: "플레인 요거트",
+      emoji: "🥛",
+      group: "우유·유제품류",
+      nutrient: "단백질",
+      desc: "우유로 만들어 단백질과 칼슘이 있는 유제품이에요."
+    },
+    {
+      id: "cheese",
+      name: "치즈",
+      emoji: "🧀",
+      group: "우유·유제품류",
+      nutrient: "지방",
+      desc: "칼슘도 많지만 지방이 적지 않아 대표 영양소는 지방으로 봐요."
+    },
+    {
+      id: "butter",
+      name: "버터",
+      emoji: "🧈",
+      group: "지방·당류",
+      nutrient: "지방",
+      desc: "지방이 거의 대부분인 식품이에요."
+    },
+    {
+      id: "oil",
+      name: "식용유",
+      emoji: "🛢️",
+      group: "지방·당류",
+      nutrient: "지방",
+      desc: "식품구성자전거에서는 기름은 지방·당류 칸에 들어가요."
+    },
+    {
+      id: "candy",
+      name: "사탕",
+      emoji: "🍬",
+      group: "지방·당류",
+      nutrient: "탄수화물",
+      desc: "대부분 설탕(당)으로 이루어진 간식이에요."
+    },
+    {
+      id: "chocolate",
+      name: "초콜릿",
+      emoji: "🍫",
+      group: "지방·당류",
+      nutrient: "지방",
+      desc: "설탕과 지방이 많이 들어 있어 지방·당류로 봐요."
+    },
+    {
+      id: "soda",
+      name: "탄산음료",
+      emoji: "🥤",
+      group: "지방·당류",
+      nutrient: "탄수화물",
+      desc: "설탕이 많이 들어 있는 음료로, 당류가 대표 영양소예요."
+    }
+  ];
+
+  // 상태
+  let mode = "group"; // "group" | "both"
+  let totalQuestions = 5;
+  let questionOrder = [];
+  let currentIndex = 0;
+  let currentItem = null;
+
+  let groupCorrectCount = 0;
+  let nutrientCorrectCount = 0;
+  let answeredGroup = null;
+  let answeredNutrient = null;
+
+  const answerLog = [];
+
+  function shuffle(array) {
+    const arr = array.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function sampleQuestions(n) {
+    const shuffled = shuffle(FOOD_ITEMS);
+    if (n >= shuffled.length) return shuffled;
+    return shuffled.slice(0, n);
+  }
+
+  // 화면 전환
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+
+  function startQuiz() {
+    // 모드
+    const modeInput = document.querySelector('input[name="mode"]:checked');
+    mode = modeInput ? modeInput.value : "group";
+
+    // 개수
+    const countInput = document.querySelector('input[name="count"]:checked');
+    totalQuestions = countInput ? parseInt(countInput.value, 10) : 5;
+
+    questionOrder = sampleQuestions(totalQuestions);
+    currentIndex = 0;
+    groupCorrectCount = 0;
+    nutrientCorrectCount = 0;
+    answerLog.length = 0;
+
+    showQuestion();
+    showScreen("screen-quiz");
+  }
+
+  function showQuestion() {
+    currentItem = questionOrder[currentIndex];
+    answeredGroup = null;
+    answeredNutrient = null;
+
+    // 상태 표시
+    const qNum = currentIndex + 1;
+    document.getElementById("statusQuestion").textContent =
+      `문제 ${qNum} / ${totalQuestions}`;
+    document.getElementById("statusScore").textContent =
+      `현재까지 식품군 정답 ${groupCorrectCount}개, 영양소 정답 ${nutrientCorrectCount}개`;
+
+    document.getElementById("foodEmoji").textContent = currentItem.emoji;
+    document.getElementById("foodName").textContent = currentItem.name;
+    document.getElementById("foodSub").textContent =
+      "이 음식은 식품 구성 자전거에서 어디에 들어갈까요?";
+
+    const nutrientCard = document.getElementById("nutrientCard");
+    nutrientCard.style.display = (mode === "both") ? "block" : "none";
+
+    renderGroupOptions();
+    renderNutrientOptions();
+
+    const feedback = document.getElementById("feedbackBox");
+    feedback.style.display = "none";
+    feedback.textContent = "";
+
+    document.getElementById("btnNextQuestion").disabled = true;
+  }
+
+  function renderGroupOptions() {
+    const container = document.getElementById("groupOptions");
+    container.innerHTML = "";
+    const choices = shuffle(FOOD_GROUPS.slice());
+    choices.forEach(group => {
+      const btn = document.createElement("div");
+      btn.className = "pill-option";
+      btn.textContent = group;
+      btn.addEventListener("click", () => {
+        // 선택 처리
+        document.querySelectorAll("#groupOptions .pill-option").forEach(el => el.classList.remove("selected"));
+        btn.classList.add("selected");
+        answeredGroup = group;
+        checkIfReadyToSubmit();
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function renderNutrientOptions() {
+    const container = document.getElementById("nutrientOptions");
+    container.innerHTML = "";
+    if (mode !== "both") return;
+
+    const choices = shuffle(NUTRIENTS.slice());
+    choices.forEach(nutrient => {
+      const btn = document.createElement("div");
+      btn.className = "pill-option";
+      btn.textContent = nutrient;
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#nutrientOptions .pill-option").forEach(el => el.classList.remove("selected"));
+        btn.classList.add("selected");
+        answeredNutrient = nutrient;
+        checkIfReadyToSubmit();
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function checkIfReadyToSubmit() {
+    let ready = false;
+    if (mode === "group") {
+      ready = (answeredGroup !== null);
+    } else {
+      ready = (answeredGroup !== null && answeredNutrient !== null);
+    }
+    if (ready) {
+      // 바로 채점 + 피드백
+      evaluateCurrent();
+    }
+  }
+
+  function evaluateCurrent() {
+    let groupCorrect = (answeredGroup === currentItem.group);
+    let nutrientCorrect = (mode === "both" ? answeredNutrient === currentItem.nutrient : null);
+
+    if (groupCorrect) groupCorrectCount++;
+    if (nutrientCorrect) nutrientCorrectCount++;
+
+    const feedback = document.getElementById("feedbackBox");
+    feedback.style.display = "block";
+
+    let lines = [];
+    let allCorrect = groupCorrect && (mode === "group" || nutrientCorrect);
+
+    if (allCorrect) {
+      feedback.classList.remove("wrong");
+      feedback.classList.add("correct");
+      lines.push("정답이에요! 😊");
+    } else {
+      feedback.classList.remove("correct");
+      feedback.classList.add("wrong");
+      lines.push("아쉽지만 일부는 틀렸어요.");
+    }
+
+    lines.push(`· 이 음식의 식품군: ${currentItem.group}`);
+    if (mode === "group") {
+      lines.push(`· 내가 고른 식품군: ${answeredGroup || "-"}`);
+    }
+
+    if (mode === "both") {
+      lines.push(`· 이 음식의 대표 영양소: ${currentItem.nutrient}`);
+      lines.push(`· 내가 고른 영양소: ${answeredNutrient || "-"}`);
+    } else {
+      lines.push(`· 대표 영양소(참고): ${currentItem.nutrient}`);
+    }
+
+    lines.push("");
+    lines.push(currentItem.desc);
+
+    feedback.textContent = lines.join("\n");
+
+    // 로그 저장
+    answerLog.push({
+      item: currentItem,
+      answeredGroup,
+      groupCorrect,
+      answeredNutrient,
+      nutrientCorrect
+    });
+
+    document.getElementById("btnNextQuestion").disabled = false;
+  }
+
+  function goNextQuestion() {
+    if (currentIndex < totalQuestions - 1) {
+      currentIndex++;
+      showQuestion();
+    } else {
+      showResult();
+    }
+  }
+
+  function showResult() {
+    const maxGroup = totalQuestions;
+    const maxNutrient = (mode === "both") ? totalQuestions : 0;
+    const totalCorrect = groupCorrectCount + nutrientCorrectCount;
+    const totalPossible = maxGroup + maxNutrient || 1; // 0 방지
+
+    const score = Math.round((totalCorrect / totalPossible) * 100);
+    document.getElementById("resultScore").textContent = score;
+
+    let resultSubText = `식품군: ${groupCorrectCount} / ${maxGroup}개 정답`;
+    if (mode === "both") {
+      resultSubText += ` · 영양소: ${nutrientCorrectCount} / ${maxNutrient}개 정답`;
+    }
+    document.getElementById("resultSub").textContent = resultSubText;
+
+    // 테이블
+    const tbody = document.getElementById("resultTableBody");
+    tbody.innerHTML = "";
+    answerLog.forEach((log, idx) => {
+      const tr = document.createElement("tr");
+
+      const tdIdx = document.createElement("td");
+      tdIdx.textContent = idx + 1;
+
+      const tdFood = document.createElement("td");
+      tdFood.textContent = `${log.item.emoji} ${log.item.name}`;
+
+      const tdGroup = document.createElement("td");
+      tdGroup.textContent =
+        `${log.item.group} / ${log.answeredGroup || "-"}`
+        + (log.groupCorrect ? " (O)" : " (X)");
+
+      const tdNut = document.createElement("td");
+      if (mode === "both") {
+        tdNut.textContent =
+          `${log.item.nutrient} / ${log.answeredNutrient || "-"}`
+          + (log.nutrientCorrect ? " (O)" : " (X)");
+      } else {
+        tdNut.textContent = `${log.item.nutrient} (참고)`;
+      }
+
+      tr.appendChild(tdIdx);
+      tr.appendChild(tdFood);
+      tr.appendChild(tdGroup);
+      tr.appendChild(tdNut);
+      tbody.appendChild(tr);
+    });
+
+    showScreen("screen-result");
+  }
+
+  // 이벤트 바인딩
+  document.getElementById("btnStartQuiz").addEventListener("click", startQuiz);
+  document.getElementById("btnBackToStart").addEventListener("click", () => {
+    showScreen("screen-start");
+  });
+  document.getElementById("btnNextQuestion").addEventListener("click", goNextQuestion);
+
+  document.getElementById("btnResultBack").addEventListener("click", () => {
+    // 같은 세트 다시 풀기
+    currentIndex = 0;
+    groupCorrectCount = 0;
+    nutrientCorrectCount = 0;
+    answerLog.length = 0;
+    showQuestion();
+    showScreen("screen-quiz");
+  });
+
+  document.getElementById("btnResultRestart").addEventListener("click", () => {
+    showScreen("screen-start");
+  });
+</script>
+</body>
+</html>
